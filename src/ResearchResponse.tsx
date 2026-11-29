@@ -313,7 +313,7 @@ function TraceLink({ href }: { href: string | null }) {
 
 export default function ResearchResponse({ answer, answerContent, sessionId, traceId, traceUrl, requestStatus, citations, limitations, onFollowUp }: Props) {
   const structured = answerContent ?? null
-  const traceHref = requestStatus && requestStatus !== 'completed'
+  const traceHref = (!answer && !structured) || (requestStatus && requestStatus !== 'completed')
     ? null
     : resolveTraceHref(traceId, traceUrl)
   const normalizedAnswer = answer ? normalizeAnswerMarkdown(answer) : ''

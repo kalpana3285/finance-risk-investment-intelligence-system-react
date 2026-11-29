@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth0 } from '@auth0/auth0-react'
 import ResearchResponse, { type AnswerContent, type Citation } from './ResearchResponse'
+import DatasetEvaluation from './DatasetEvaluation'
 import './App.css'
 import './WorkspaceTheme.css'
 
@@ -9,8 +10,8 @@ type PortfolioDetail = Portfolio & { holdings: { holding_id: number; asset_name?
 type QueryResult = { query_id: string; status: string; answer?: string | null; answer_content?: AnswerContent | null; session_id?: string | null; trace_id?: string | null; trace_url?: string | null; citations?: Citation[] | null; limitations?: string[] | null; clarification_question?: string | null; escalation_id?: string | null; escalation_reason?: string | null; escalation_data_gaps?: string[] | null; failure?: { code: string; message: string; retryable: boolean } | null }
 type Escalation = { escalation_id: string; query_id: string; status: string; reason: string; created_at: string }
 type EscalationDetail = Escalation & { question: string; requested_review: string; evidence: Citation[]; attempted_steps: string[]; data_gaps: string[]; review_context?: Record<string, unknown>; answer?: string | null; limitations: string[]; reviewer_notes?: string | null; outcome?: string | null }
-type View = 'overview' | 'research' | 'portfolios' | 'escalations' | 'ingestion'
-type HostedEvaluationSummary = { dataset_name: string; experiment_name: string; experiment_url?: string | null; item_count: number; results_count: number; completed: number; task_errors: number; api_failed: number }
+type View = 'overview' | 'research' | 'portfolios' | 'escalations' | 'ingestion' | 'evaluation'
+type HostedEvaluationSummary = { dataset_name: string; experiment_name: string; experiment_id?: string | null; experiment_url?: string | null; item_count: number; results_count: number; completed: number; task_errors: number; api_failed: number; model_version?: string | null; prompt_version?: string | null }
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
 const hasAdminRole = (user: unknown) => {
@@ -72,6 +73,7 @@ function AppContent({ sessionOwner }: { sessionOwner: string }) {
   const [busy, setBusy] = useState(false)
   const [evaluationRunning, setEvaluationRunning] = useState(false)
   const [evaluationSummary, setEvaluationSummary] = useState<HostedEvaluationSummary | null>(null)
+  const [evaluationExecutionError, setEvaluationExecutionError] = useState('')
   const [apiStatus, setApiStatus] = useState<'checking' | 'connected' | 'degraded' | 'offline'>('checking')
   const [error, setError] = useState('')
   const [sessionId, setSessionId] = useState(() => {
@@ -120,6 +122,7 @@ function AppContent({ sessionOwner }: { sessionOwner: string }) {
     if (evaluationRunning || !window.confirm('Run every item in the hosted Langfuse golden dataset through the live FRIIS workflow? This creates query records and model calls, and may take several minutes.')) return
     setEvaluationRunning(true)
     setEvaluationSummary(null)
+    setEvaluationExecutionError('')
     setError('')
     setNotice('Running the hosted golden dataset. Keep this page open until the run completes…')
     try {
@@ -128,7 +131,9 @@ function AppContent({ sessionOwner }: { sessionOwner: string }) {
       setNotice(`Hosted evaluation finished: ${summary.results_count}/${summary.item_count} items recorded.`)
     } catch (e) {
       setNotice('')
-      setError(e instanceof Error ? e.message : 'The hosted evaluation could not complete.')
+      const message = e instanceof Error ? e.message : 'The hosted evaluation could not complete.'
+      setEvaluationExecutionError(message)
+      setError(message)
     } finally {
       setEvaluationRunning(false)
     }
@@ -267,17 +272,13 @@ function AppContent({ sessionOwner }: { sessionOwner: string }) {
         <button className="sidebar-close" type="button" aria-label="Close navigation" onClick={() => setNavOpen(false)}>×</button>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="nav-list" aria-label="Main navigation">
-          {([['overview', '◫', 'Overview'], ['research', '⌕', 'Research'], ['portfolios', '▤', 'Portfolios'], ['escalations', '△', 'Escalations'], ['ingestion', '↑', 'Knowledge base']] as [View, string, string][]).map(([key, icon, label]) => (
+          {([...([['overview', '◫', 'Overview'], ['research', '⌕', 'Research'], ['portfolios', '▤', 'Portfolios'], ['escalations', '△', 'Escalations'], ['ingestion', '↑', 'Knowledge base']] as [View, string, string][]), ...(hasAdminRole(user) ? [['evaluation', '✓', 'Dataset Evaluation'] as [View, string, string]] : [])]).map(([key, icon, label]) => (
             <button key={key} className={`nav-item ${view === key ? 'active' : ''}`} onClick={() => selectView(key)}>
               <span className="nav-icon">{icon}</span>
               {label}
               {key === 'escalations' && escalations.length > 0 && <span className="nav-count">{escalations.length}</span>}
             </button>
           ))}
-          {hasAdminRole(user) && <button className="nav-item" type="button" onClick={() => void runHostedEvaluation()} disabled={evaluationRunning}>
-            <span className="nav-icon">{evaluationRunning ? '◌' : '✓'}</span>
-            {evaluationRunning ? 'Running Golden Dataset…' : 'Run Golden Dataset'}
-          </button>}
         </nav>
         <div className="sidebar-bottom">
           <div className="status-card">
@@ -771,6 +772,15 @@ function AppContent({ sessionOwner }: { sessionOwner: string }) {
             </aside>
           </div>
         </>
+      )}
+      {view === 'evaluation' && hasAdminRole(user) && (
+        <DatasetEvaluation
+          api={api}
+          running={evaluationRunning}
+          runSummary={evaluationSummary}
+          executionError={evaluationExecutionError}
+          onRun={() => void runHostedEvaluation()}
+        />
       )}
       <footer className="page-footer"><span>FRIIS · Finance Risk &amp; Investment Intelligence</span><span>Evidence-led decision support <i>·</i> Not investment advice</span></footer></div>
     </main>
