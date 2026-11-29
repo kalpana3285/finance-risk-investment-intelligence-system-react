@@ -653,3 +653,20 @@
 .executive-summary p,.finding-card p,.finding-evidence blockquote{font-size:22px}
 .response-toc summary,.response-toc a,.response-tabs button,.citation-details summary,.citation-details p,.structured-metric-card>span,.structured-metric-card>small,.inline-evidence-link,.finding-evidence summary,.finding-evidence>strong{font-size:20px}
 .answer-status{font-size:20px}.importance{font-size:19px}
+
+.structured-answer{gap:14px}
+.structured-answer .answer-status{font-size:14px;padding:6px 9px}
+.structured-answer .answer-status>span:first-child{font-size:14px}
+.structured-answer .structured-question{font-size:22px;line-height:1.35}
+.structured-answer .executive-summary p{font-size:15px;line-height:1.6}
+.structured-answer .structured-section>h3{font-size:17px;margin-bottom:8px}
+.structured-answer .structured-metric-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.structured-answer .structured-metric-card,.structured-answer .finding-card{padding:12px 14px}
+.structured-answer .structured-metric-card>span{font-size:14px;line-height:1.4}
+.structured-answer .structured-metric-card>strong{font-size:22px;line-height:1.25;margin:5px 0}
+.structured-answer .structured-metric-card>small{font-size:14px;line-height:1.5}
+.structured-answer .finding-card h4{font-size:16px;line-height:1.4}
+.structured-answer .finding-card p,.structured-answer .finding-evidence blockquote{font-size:15px;line-height:1.6}
+.structured-answer .importance{font-size:12px}
+.structured-answer .inline-evidence-link,.structured-answer .finding-evidence summary,.structured-answer .finding-evidence>strong{font-size:13px}
+.structured-answer .finding-evidence summary:before{font-size:16px}
